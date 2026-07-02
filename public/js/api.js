@@ -68,6 +68,7 @@ function formatarData(dataStr) {
 const DIA_LABEL = { dom: 'Domingo', seg: 'Segunda', ter: 'Terça', qua: 'Quarta', qui: 'Quinta', sex: 'Sexta', sab: 'Sábado' };
 const ESTADO_LABEL = {
   pendente: 'Pendente',
+  sugerida: 'Novo horário sugerido',
   confirmada: 'Confirmada',
   rejeitada: 'Rejeitada',
   concluida: 'Concluída',

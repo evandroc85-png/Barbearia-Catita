@@ -30,9 +30,13 @@ function mudarPainel(id) {
 document.querySelectorAll('.abas-nav button').forEach((btn) => {
   btn.addEventListener('click', () => {
     mudarPainel(btn.dataset.painel);
-    if (btn.dataset.painel === 'painel-pendentes') carregarPendentes();
+    if (btn.dataset.painel === 'painel-pendentes') {
+      carregarPendentes();
+      carregarSugestoesEnviadas();
+    }
     if (btn.dataset.painel === 'painel-agenda') carregarAgenda();
     if (btn.dataset.painel === 'painel-servicos') carregarServicos();
+    if (btn.dataset.painel === 'painel-fidelidade') carregarFidelidadeClientes();
   });
 });
 
@@ -58,14 +62,24 @@ async function carregarPendentes() {
     .forEach((m) => {
       const div = document.createElement('div');
       div.className = 'marcacao';
+      div.style.flexDirection = 'column';
+      div.style.alignItems = 'stretch';
       div.innerHTML = `
-        <div class="marcacao-info">
-          <span class="servico-nome">${escapeHtml(nomeCliente(m.clienteId))} — ${escapeHtml(nomesServicos(m))}</span>
-          <div class="marcacao-data">${formatarData(m.data)} às ${m.horaInicio} · ${m.preco.toFixed(2)} €</div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px">
+          <div class="marcacao-info">
+            <span class="servico-nome">${escapeHtml(nomeCliente(m.clienteId))} — ${escapeHtml(nomesServicos(m))}</span>
+            <div class="marcacao-data">${formatarData(m.data)} às ${m.horaInicio} · ${m.preco.toFixed(2)} €</div>
+          </div>
+          <div class="marcacao-acoes">
+            <button class="botao botao-sucesso botao-pequeno" data-acao="confirmada" data-id="${m.id}">Confirmar</button>
+            <button class="botao botao-secundario botao-pequeno" data-sugerir-toggle="${m.id}">Sugerir horário</button>
+            <button class="botao botao-perigo botao-pequeno" data-acao="rejeitada" data-id="${m.id}">Rejeitar</button>
+          </div>
         </div>
-        <div class="marcacao-acoes">
-          <button class="botao botao-sucesso botao-pequeno" data-acao="confirmada" data-id="${m.id}">Confirmar</button>
-          <button class="botao botao-perigo botao-pequeno" data-acao="rejeitada" data-id="${m.id}">Rejeitar</button>
+        <div class="form-sugestao escondido" id="form-sugestao-${m.id}">
+          <input type="date" data-sugerir-data="${m.id}" value="${m.data}" />
+          <input type="time" data-sugerir-hora="${m.id}" value="${m.horaInicio}" />
+          <button class="botao botao-primario botao-pequeno" data-sugerir-enviar="${m.id}">Enviar sugestão</button>
         </div>
       `;
       lista.appendChild(div);
@@ -74,6 +88,105 @@ async function carregarPendentes() {
   lista.querySelectorAll('[data-acao]').forEach((btn) => {
     btn.addEventListener('click', () => mudarEstado(btn.dataset.id, btn.dataset.acao, carregarPendentes));
   });
+
+  lista.querySelectorAll('[data-sugerir-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById(`form-sugestao-${btn.dataset.sugerirToggle}`).classList.toggle('escondido');
+    });
+  });
+
+  lista.querySelectorAll('[data-sugerir-enviar]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.sugerirEnviar;
+      const data = document.querySelector(`[data-sugerir-data="${id}"]`).value;
+      const horaInicio = document.querySelector(`[data-sugerir-hora="${id}"]`).value;
+      try {
+        await api.patch(`/api/appointments/${id}/sugerir`, { data, horaInicio });
+        toast('Sugestão enviada ao cliente.');
+        await carregarPendentes();
+        await carregarSugestoesEnviadas();
+      } catch (err) {
+        toast(err.message);
+      }
+    });
+  });
+}
+
+// ---------- Sugestões enviadas (a aguardar resposta) ----------
+async function carregarSugestoesEnviadas() {
+  const cartao = document.getElementById('cartao-sugestoes');
+  const lista = document.getElementById('lista-sugestoes');
+  const sugeridas = await api.get('/api/appointments?estado=sugerida');
+
+  cartao.style.display = sugeridas.length ? 'block' : 'none';
+  if (sugeridas.length === 0) return;
+
+  lista.innerHTML = '';
+  sugeridas
+    .slice()
+    .sort((a, b) => `${a.data}${a.horaInicio}`.localeCompare(`${b.data}${b.horaInicio}`))
+    .forEach((m) => {
+      const div = document.createElement('div');
+      div.className = 'marcacao';
+      div.innerHTML = `
+        <div class="marcacao-info">
+          <span class="servico-nome">${escapeHtml(nomeCliente(m.clienteId))} — ${escapeHtml(nomesServicos(m))}</span>
+          <div class="marcacao-data">Original: ${formatarData(m.data)} às ${m.horaInicio} → Sugerido: ${formatarData(m.sugestao.data)} às ${m.sugestao.horaInicio}</div>
+        </div>
+        <div class="marcacao-acoes">
+          <button class="botao botao-secundario botao-pequeno" data-acao="cancelada" data-id="${m.id}">Cancelar</button>
+        </div>
+      `;
+      lista.appendChild(div);
+    });
+
+  lista.querySelectorAll('[data-acao]').forEach((btn) => {
+    btn.addEventListener('click', () => mudarEstado(btn.dataset.id, btn.dataset.acao, carregarSugestoesEnviadas));
+  });
+}
+
+// ---------- Fidelidade (visão do gestor) ----------
+async function carregarFidelidadeClientes() {
+  const clientesFidelidade = await api.get('/api/loyalty/clientes');
+  const cartaoOfertas = document.getElementById('cartao-ofertas-prontas');
+  const listaOfertas = document.getElementById('lista-ofertas-prontas');
+  const listaTodos = document.getElementById('lista-fidelidade-clientes');
+
+  const prontos = clientesFidelidade.filter((c) => c.ofertasDisponiveis > 0);
+  cartaoOfertas.style.display = prontos.length ? 'block' : 'none';
+  listaOfertas.innerHTML = prontos
+    .map(
+      (c) => `
+      <div class="fidelidade-cliente pronta">
+        <div>
+          <div class="nome-cliente">${escapeHtml(c.nome)}</div>
+          <div class="marcacao-data">${escapeHtml(c.telefone || '')}</div>
+        </div>
+        <span class="pill-oferta">${c.ofertasDisponiveis} oferta(s) pronta(s)</span>
+      </div>
+    `
+    )
+    .join('');
+
+  if (clientesFidelidade.length === 0) {
+    listaTodos.innerHTML = '<p class="vazio">Ainda não há clientes registados.</p>';
+    return;
+  }
+
+  listaTodos.innerHTML = clientesFidelidade
+    .map((c) => {
+      const pct = c.ofertasDisponiveis > 0 ? 100 : Math.round((c.progressoCicloAtual / c.meta) * 100);
+      return `
+      <div class="fidelidade-cliente">
+        <div>
+          <div class="nome-cliente">${escapeHtml(c.nome)}</div>
+          <div class="fidelidade-cliente-barra"><div style="width:${pct}%"></div></div>
+        </div>
+        <div class="marcacao-data">${c.ofertasDisponiveis > 0 ? '🎁 pronto' : `${c.progressoCicloAtual}/${c.meta}`}</div>
+      </div>
+    `;
+    })
+    .join('');
 }
 
 async function mudarEstado(id, estado, aoConcluir) {
@@ -239,5 +352,6 @@ document.getElementById('btn-guardar-horario').addEventListener('click', async (
   servicos = await api.get('/api/services?all=1');
   clientes = await api.get('/api/auth/clientes');
   await carregarPendentes();
+  await carregarSugestoesEnviadas();
   await carregarHorario();
 })();

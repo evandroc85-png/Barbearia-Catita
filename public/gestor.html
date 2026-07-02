@@ -20,6 +20,7 @@
     <button data-painel="painel-agenda">Agenda</button>
     <button data-painel="painel-servicos">Serviços</button>
     <button data-painel="painel-horario">Horário</button>
+    <button data-painel="painel-fidelidade">Fidelidade</button>
   </nav>
 
   <main class="conteudo">
@@ -27,6 +28,12 @@
       <div class="cartao">
         <h2>Pedidos Pendentes</h2>
         <div id="lista-pendentes"></div>
+      </div>
+
+      <div class="cartao" id="cartao-sugestoes" style="display:none">
+        <h2>Sugestões enviadas</h2>
+        <p class="subtitulo-secundario">A aguardar resposta do cliente.</p>
+        <div id="lista-sugestoes"></div>
       </div>
     </section>
 
@@ -80,6 +87,17 @@
         </div>
         <p class="erro escondido" id="horario-erro"></p>
         <button class="botao botao-primario" id="btn-guardar-horario" style="margin-top:10px">Guardar Horário</button>
+      </div>
+    </section>
+
+    <section id="painel-fidelidade" class="painel">
+      <div class="cartao" id="cartao-ofertas-prontas" style="display:none">
+        <h2>🎁 Ofertas prontas a resgatar</h2>
+        <div id="lista-ofertas-prontas"></div>
+      </div>
+      <div class="cartao">
+        <h2>Progresso de todos os clientes</h2>
+        <div id="lista-fidelidade-clientes"></div>
       </div>
     </section>
   </main>

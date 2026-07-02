@@ -7,5 +7,14 @@
     "passwordHash": "$2a$10$DBSbr3DLuaKYl6g2XCd/qeUDBlykhCXRu/BSjTn1.AIMHs.UQD1Qm",
     "role": "gestor",
     "criadoEm": "2026-07-02T19:06:23.927Z"
+  },
+  {
+    "id": 2,
+    "nome": "Evandro Carvalho",
+    "email": "evandroc85@gmail.com",
+    "telefone": "",
+    "passwordHash": "$2a$10$0crHkl1mpa0ZtRwi6uEcseno2xY2WUwl7xi6IaZLedagOujnPl/HW",
+    "role": "cliente",
+    "criadoEm": "2026-07-02T19:10:44.608Z"
   }
 ]

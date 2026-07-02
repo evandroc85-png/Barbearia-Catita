@@ -228,9 +228,18 @@ function nomesServicos(marcacao) {
     .join(' + ');
 }
 
+function atualizarContadorSugestoes(marcacoes) {
+  const badge = document.getElementById('contador-sugestoes');
+  const n = marcacoes.filter((m) => m.estado === 'sugerida').length;
+  badge.textContent = n || '';
+  badge.classList.toggle('escondido', n === 0);
+}
+
 async function carregarMarcacoes() {
   const lista = document.getElementById('lista-marcacoes');
   const marcacoes = await api.get('/api/appointments');
+  atualizarContadorSugestoes(marcacoes);
+
   if (marcacoes.length === 0) {
     lista.innerHTML = '<p class="vazio">Ainda não tens marcações.</p>';
     return;
@@ -241,6 +250,24 @@ async function carregarMarcacoes() {
     .reverse()
     .forEach((m) => {
       const div = document.createElement('div');
+
+      if (m.estado === 'sugerida' && m.sugestao) {
+        div.className = 'marcacao marcacao-sugestao';
+        div.innerHTML = `
+          <div class="marcacao-info">
+            <span class="servico-nome">${escapeHtml(nomesServicos(m))}</span>
+            <div class="marcacao-data">Pedido original: ${formatarData(m.data)} às ${m.horaInicio}</div>
+          </div>
+          <p class="sugestao-texto">🕓 A barbearia sugere <strong>${formatarData(m.sugestao.data)} às ${m.sugestao.horaInicio}</strong> em vez disso.</p>
+          <div class="marcacao-acoes">
+            <button class="botao botao-sucesso botao-pequeno" data-aceitar="${m.id}">Aceitar novo horário</button>
+            <button class="botao botao-perigo botao-pequeno" data-rejeitar-sugestao="${m.id}">Rejeitar</button>
+          </div>
+        `;
+        lista.appendChild(div);
+        return;
+      }
+
       div.className = 'marcacao';
       const podeCancelar = ['pendente', 'confirmada'].includes(m.estado);
       div.innerHTML = `
@@ -262,6 +289,32 @@ async function carregarMarcacoes() {
       try {
         await api.del(`/api/appointments/${btn.dataset.cancelar}`);
         toast('Marcação cancelada.');
+        await carregarMarcacoes();
+      } catch (err) {
+        toast(err.message);
+      }
+    });
+  });
+
+  lista.querySelectorAll('[data-aceitar]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await api.patch(`/api/appointments/${btn.dataset.aceitar}/sugestao`, { aceitar: true });
+        toast('Novo horário confirmado!');
+        await carregarMarcacoes();
+        await carregarFidelidade();
+      } catch (err) {
+        toast(err.message);
+      }
+    });
+  });
+
+  lista.querySelectorAll('[data-rejeitar-sugestao]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('Rejeitar este horário? Podes pedir uma nova marcação noutro horário depois.')) return;
+      try {
+        await api.patch(`/api/appointments/${btn.dataset.rejeitarSugestao}/sugestao`, { aceitar: false });
+        toast('Sugestão rejeitada. Já podes pedir outra marcação.');
         await carregarMarcacoes();
       } catch (err) {
         toast(err.message);
@@ -311,4 +364,6 @@ document.getElementById('btn-logout').addEventListener('click', async () => {
   servicos = await api.get('/api/services');
   await carregarFidelidade();
   renderServicos();
+  const marcacoes = await api.get('/api/appointments');
+  atualizarContadorSugestoes(marcacoes);
 })();

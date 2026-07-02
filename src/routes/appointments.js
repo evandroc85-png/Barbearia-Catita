@@ -9,6 +9,7 @@ const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'];
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HORA_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const PASSO_MIN = 15;
+const ESTADOS_ATIVOS = ['pendente', 'confirmada', 'sugerida'];
 
 function toMinutes(hhmm) {
   const [h, m] = hhmm.split(':').map(Number);
@@ -36,15 +37,14 @@ function readSettings() {
   return Array.isArray(settings) ? {} : settings;
 }
 
+// Marcações que ocupam um horário nesse dia: pendentes, confirmadas e
+// sugestões por responder (a sugestão só se aplica ao horário depois de
+// aceite, por isso o horário "ocupado" de uma marcação em sugestão continua
+// a ser o horário original, não o sugerido).
 function marcacoesAtivasNaData(data, excluindoId) {
   return db
     .read('appointments')
-    .filter(
-      (a) =>
-        a.data === data &&
-        a.id !== excluindoId &&
-        ['pendente', 'confirmada'].includes(a.estado)
-    );
+    .filter((a) => a.data === data && a.id !== excluindoId && ESTADOS_ATIVOS.includes(a.estado));
 }
 
 // Lê e valida uma lista de IDs de serviço (ativos), devolvendo os serviços
@@ -57,6 +57,41 @@ function lerServicosAtivos(servicoIdsRaw) {
   const servicos = ids.map((id) => catalogo.find((s) => s.id === id && s.ativo));
   if (servicos.some((s) => !s)) return null;
   return servicos;
+}
+
+// Aplica a confirmação de uma marcação num determinado data/hora: valida que
+// não há outra CONFIRMADA sobreposta, e rejeita automaticamente outros
+// PENDENTES sobrepostos. Devolve { erro } ou { autoRejeitadas }.
+function confirmarNoHorario(appointments, appointment) {
+  const inicioMin = toMinutes(appointment.horaInicio);
+  const fimMin = toMinutes(appointment.horaFim);
+
+  const conflito = appointments.some(
+    (a) =>
+      a.id !== appointment.id &&
+      a.data === appointment.data &&
+      a.estado === 'confirmada' &&
+      overlapa(inicioMin, fimMin, toMinutes(a.horaInicio), toMinutes(a.horaFim))
+  );
+  if (conflito) {
+    return { erro: 'Já existe outra marcação confirmada que se sobrepõe a este horário.' };
+  }
+
+  appointment.estado = 'confirmada';
+  appointment.sugestao = null;
+
+  const autoRejeitadas = appointments.filter(
+    (a) =>
+      a.id !== appointment.id &&
+      a.data === appointment.data &&
+      a.estado === 'pendente' &&
+      overlapa(inicioMin, fimMin, toMinutes(a.horaInicio), toMinutes(a.horaFim))
+  );
+  autoRejeitadas.forEach((a) => {
+    a.estado = 'rejeitada';
+  });
+
+  return { autoRejeitadas };
 }
 
 router.get('/slots', requireLogin, (req, res) => {
@@ -176,6 +211,7 @@ router.post('/', requireRole('cliente'), (req, res) => {
     ofertaServicoId: ofertaServicoId,
     ehOferta: ofertaServicoId != null,
     estado: 'pendente',
+    sugestao: null,
     criadoEm: new Date().toISOString(),
   };
   appointments.push(appointment);
@@ -185,6 +221,7 @@ router.post('/', requireRole('cliente'), (req, res) => {
 
 const TRANSICOES = {
   pendente: ['confirmada', 'rejeitada', 'cancelada'],
+  sugerida: ['cancelada'],
   confirmada: ['concluida', 'cancelada'],
 };
 
@@ -199,41 +236,96 @@ router.patch('/:id/estado', requireRole('gestor'), (req, res) => {
     return res.status(400).json({ erro: `Não é possível passar de "${appointment.estado}" para "${novoEstado}".` });
   }
 
-  if (novoEstado === 'confirmada') {
-    const inicioMin = toMinutes(appointment.horaInicio);
-    const fimMin = toMinutes(appointment.horaFim);
-    const conflito = appointments.some(
-      (a) =>
-        a.id !== appointment.id &&
-        a.data === appointment.data &&
-        a.estado === 'confirmada' &&
-        overlapa(inicioMin, fimMin, toMinutes(a.horaInicio), toMinutes(a.horaFim))
-    );
-    if (conflito) {
-      return res.status(409).json({ erro: 'Já existe outra marcação confirmada que se sobrepõe a este horário.' });
-    }
-  }
-
-  appointment.estado = novoEstado;
-
   let autoRejeitadas = [];
   if (novoEstado === 'confirmada') {
-    const inicioMin = toMinutes(appointment.horaInicio);
-    const fimMin = toMinutes(appointment.horaFim);
-    autoRejeitadas = appointments.filter(
-      (a) =>
-        a.id !== appointment.id &&
-        a.data === appointment.data &&
-        a.estado === 'pendente' &&
-        overlapa(inicioMin, fimMin, toMinutes(a.horaInicio), toMinutes(a.horaFim))
-    );
-    autoRejeitadas.forEach((a) => {
-      a.estado = 'rejeitada';
-    });
+    const resultado = confirmarNoHorario(appointments, appointment);
+    if (resultado.erro) return res.status(409).json({ erro: resultado.erro });
+    autoRejeitadas = resultado.autoRejeitadas;
+  } else {
+    appointment.estado = novoEstado;
+    if (novoEstado === 'cancelada') appointment.sugestao = null;
   }
 
   db.write('appointments', appointments);
   res.json({ appointment, autoRejeitadas: autoRejeitadas.map((a) => a.id) });
+});
+
+// Gestor sugere um horário alternativo para um pedido (normalmente porque já
+// não pode receber marcações naquela hora). O pedido original mantém-se
+// intacto até o cliente aceitar ou rejeitar a sugestão.
+router.patch('/:id/sugerir', requireRole('gestor'), (req, res) => {
+  const appointments = db.read('appointments');
+  const appointment = appointments.find((a) => a.id === parseInt(req.params.id, 10));
+  if (!appointment) return res.status(404).json({ erro: 'Marcação não encontrada.' });
+
+  if (!['pendente', 'sugerida'].includes(appointment.estado)) {
+    return res.status(400).json({ erro: 'Só é possível sugerir um novo horário para pedidos pendentes.' });
+  }
+
+  const data = req.body.data;
+  const horaInicio = req.body.horaInicio;
+  if (!DATA_RE.test(data || '')) return res.status(400).json({ erro: 'Data inválida.' });
+  if (!HORA_RE.test(horaInicio || '')) return res.status(400).json({ erro: 'Hora inválida.' });
+
+  const hojeStr = new Date().toISOString().slice(0, 10);
+  if (data < hojeStr) return res.status(400).json({ erro: 'Não é possível sugerir uma data no passado.' });
+
+  // A duração mantém-se igual à do pedido original.
+  const duracaoTotal = toMinutes(appointment.horaFim) - toMinutes(appointment.horaInicio);
+
+  const settings = readSettings();
+  const diaKey = diaDaSemana(data);
+  const horario = settings.horarioFuncionamento && settings.horarioFuncionamento[diaKey];
+  if (!horario || !horario.aberto) {
+    return res.status(400).json({ erro: 'A barbearia está fechada nesse dia.' });
+  }
+
+  const inicioMin = toMinutes(horaInicio);
+  const fimMin = inicioMin + duracaoTotal;
+  if (inicioMin < toMinutes(horario.inicio) || fimMin > toMinutes(horario.fim)) {
+    return res.status(400).json({ erro: 'Fora do horário de funcionamento.' });
+  }
+
+  const conflito = marcacoesAtivasNaData(data, appointment.id).some((a) =>
+    overlapa(inicioMin, fimMin, toMinutes(a.horaInicio), toMinutes(a.horaFim))
+  );
+  if (conflito) {
+    return res.status(409).json({ erro: 'Esse horário já está ocupado. Escolhe outro.' });
+  }
+
+  appointment.estado = 'sugerida';
+  appointment.sugestao = { data, horaInicio, horaFim: toHHMM(fimMin) };
+
+  db.write('appointments', appointments);
+  res.json(appointment);
+});
+
+// Cliente responde a uma sugestão de horário da barbearia.
+router.patch('/:id/sugestao', requireRole('cliente'), (req, res) => {
+  const appointments = db.read('appointments');
+  const appointment = appointments.find((a) => a.id === parseInt(req.params.id, 10));
+  if (!appointment) return res.status(404).json({ erro: 'Marcação não encontrada.' });
+  if (appointment.clienteId !== req.session.userId) return res.status(403).json({ erro: 'Sem permissão.' });
+  if (appointment.estado !== 'sugerida' || !appointment.sugestao) {
+    return res.status(400).json({ erro: 'Não há nenhuma sugestão por responder nesta marcação.' });
+  }
+
+  if (!req.body.aceitar) {
+    appointment.estado = 'rejeitada';
+    appointment.sugestao = null;
+    db.write('appointments', appointments);
+    return res.json({ appointment, autoRejeitadas: [] });
+  }
+
+  appointment.data = appointment.sugestao.data;
+  appointment.horaInicio = appointment.sugestao.horaInicio;
+  appointment.horaFim = appointment.sugestao.horaFim;
+
+  const resultado = confirmarNoHorario(appointments, appointment);
+  if (resultado.erro) return res.status(409).json({ erro: resultado.erro });
+
+  db.write('appointments', appointments);
+  res.json({ appointment, autoRejeitadas: resultado.autoRejeitadas.map((a) => a.id) });
 });
 
 router.delete('/:id', requireLogin, (req, res) => {
@@ -245,11 +337,12 @@ router.delete('/:id', requireLogin, (req, res) => {
   const isGestor = req.session.role === 'gestor';
   if (!isDono && !isGestor) return res.status(403).json({ erro: 'Sem permissão.' });
 
-  if (!['pendente', 'confirmada'].includes(appointment.estado)) {
+  if (!['pendente', 'confirmada', 'sugerida'].includes(appointment.estado)) {
     return res.status(400).json({ erro: 'Esta marcação já não pode ser cancelada.' });
   }
 
   appointment.estado = 'cancelada';
+  appointment.sugestao = null;
   db.write('appointments', appointments);
   res.json(appointment);
 });

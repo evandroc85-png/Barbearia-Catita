@@ -296,10 +296,87 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--dourado); o
   letter-spacing: 0.02em;
 }
 .etiqueta-pendente { background: rgba(216, 168, 84, 0.18); color: var(--dourado); }
+.etiqueta-sugerida { background: rgba(107, 163, 214, 0.18); color: var(--azul); }
 .etiqueta-confirmada { background: rgba(92, 184, 122, 0.18); color: var(--verde); }
 .etiqueta-rejeitada { background: rgba(224, 101, 95, 0.18); color: var(--vermelho); }
 .etiqueta-concluida { background: rgba(107, 163, 214, 0.18); color: var(--azul); }
 .etiqueta-cancelada { background: rgba(168, 165, 179, 0.18); color: var(--texto-suave); }
+
+/* ---------- Sugestão de horário ---------- */
+.marcacao-sugestao {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  background: rgba(107, 163, 214, 0.08);
+  border: 1px solid var(--azul);
+  border-radius: var(--raio);
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.marcacao-sugestao .sugestao-texto { font-size: 0.85rem; color: var(--texto); }
+.marcacao-sugestao .sugestao-texto strong { color: var(--azul); }
+.marcacao-sugestao .marcacao-acoes { justify-content: flex-start; }
+
+.contador-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: var(--vermelho);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+/* ---------- Sugerir horário (gestor) ---------- */
+.form-sugestao {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--borda);
+}
+.form-sugestao input { width: auto; }
+
+/* ---------- Fidelidade (gestor) ---------- */
+.fidelidade-cliente {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--borda);
+}
+.fidelidade-cliente:last-child { border-bottom: none; }
+.fidelidade-cliente.pronta { background: rgba(211, 230, 0, 0.06); border-radius: 10px; padding: 12px; border-bottom: none; margin-bottom: 8px; }
+.fidelidade-cliente .nome-cliente { font-weight: 600; }
+.fidelidade-cliente .fidelidade-cliente-barra {
+  width: 100px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--preto-suave);
+  overflow: hidden;
+  margin-top: 4px;
+}
+.fidelidade-cliente .fidelidade-cliente-barra > div {
+  height: 100%;
+  background: var(--dourado);
+}
+.pill-oferta {
+  background: var(--dourado);
+  color: var(--preto);
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
 
 .vazio { color: var(--texto-suave); text-align: center; padding: 24px 0; font-size: 0.9rem; }
 

@@ -1,4 +1,4 @@
-# Barbearia — App de Agendamentos
+# Barbearia Catita — App de Agendamentos
 
 App de agendamentos para barbearia, com área de cliente e área de gestão na
 mesma aplicação (login diferenciado por papel).

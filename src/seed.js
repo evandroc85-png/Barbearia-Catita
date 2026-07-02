@@ -9,7 +9,7 @@ function seed() {
   if (!users.some((u) => u.email === GESTOR_EMAIL)) {
     users.push({
       id: db.nextId(users),
-      nome: 'Gestor da Barbearia',
+      nome: 'Gestor da Barbearia Catita',
       email: GESTOR_EMAIL,
       telefone: '',
       passwordHash: bcrypt.hashSync(GESTOR_PASSWORD, 10),

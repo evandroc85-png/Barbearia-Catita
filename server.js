@@ -49,5 +49,5 @@ app.use('/api/loyalty', loyaltyRoutes);
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.listen(PORT, () => {
-  console.log(`Barbearia a correr em http://localhost:${PORT}`);
+  console.log(`Barbearia Catita a correr em http://localhost:${PORT}`);
 });

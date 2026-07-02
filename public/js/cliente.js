@@ -1,5 +1,5 @@
 let servicos = [];
-let servicoSelecionadoId = null;
+const servicosSelecionados = new Set();
 let dataSelecionada = null;
 let horaSelecionada = null;
 let fidelidadeAtual = null;
@@ -22,8 +22,11 @@ const DIA_SEMANA_CURTO = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const DIAS_VISIVEIS = 21;
 
 const grelhaServicos = document.getElementById('grelha-servicos');
+const resumoSelecao = document.getElementById('resumo-selecao');
 const cartaoOferta = document.getElementById('cartao-oferta');
 const usarOfertaEl = document.getElementById('usar-oferta');
+const ofertaEscolhaWrap = document.getElementById('oferta-escolha-wrap');
+const ofertaServicoEl = document.getElementById('oferta-servico');
 const diaTira = document.getElementById('dia-tira');
 const diaTiraMes = document.getElementById('dia-tira-mes');
 const grelhaSlots = document.getElementById('grelha-slots');
@@ -37,14 +40,19 @@ function toast(msg) {
   setTimeout(() => el.classList.add('escondido'), 3000);
 }
 
+function servicosSelecionadosOrdenados() {
+  return servicos.filter((s) => servicosSelecionados.has(s.id));
+}
+
 function atualizarBotaoReservar() {
-  btnReservar.disabled = !(servicoSelecionadoId && dataSelecionada && horaSelecionada);
+  const ofertaValida = !usarOfertaEl.checked || !!ofertaServicoEl.value;
+  btnReservar.disabled = !(servicosSelecionados.size > 0 && dataSelecionada && horaSelecionada && ofertaValida);
 }
 
 function renderServicos() {
   grelhaServicos.innerHTML = '';
   servicos.forEach((s) => {
-    const selecionado = s.id === servicoSelecionadoId;
+    const selecionado = servicosSelecionados.has(s.id);
     const div = document.createElement('button');
     div.type = 'button';
     div.className = 'servico-opcao' + (selecionado ? ' selecionado' : '');
@@ -56,22 +64,58 @@ function renderServicos() {
       </span>
       <span class="servico-marca">${selecionado ? '✓' : '›'}</span>
     `;
-    div.addEventListener('click', () => selecionarServico(s.id));
+    div.addEventListener('click', () => alternarServico(s.id));
     grelhaServicos.appendChild(div);
   });
 }
 
-function selecionarServico(id) {
-  servicoSelecionadoId = id;
+function alternarServico(id) {
+  if (servicosSelecionados.has(id)) {
+    servicosSelecionados.delete(id);
+  } else {
+    servicosSelecionados.add(id);
+  }
   horaSelecionada = null;
   renderServicos();
-  const servico = servicos.find((s) => s.id === id);
-  const podeOferta = servico && servico.contaParaFidelidade && fidelidadeAtual && fidelidadeAtual.ofertasDisponiveis > 0;
-  cartaoOferta.style.display = podeOferta ? 'block' : 'none';
-  if (!podeOferta) usarOfertaEl.checked = false;
+  atualizarResumoSelecao();
+  atualizarCartaoOferta();
   carregarSlots();
   atualizarBotaoReservar();
 }
+
+function atualizarResumoSelecao() {
+  const escolhidos = servicosSelecionadosOrdenados();
+  if (escolhidos.length === 0) {
+    resumoSelecao.classList.add('escondido');
+    return;
+  }
+  const duracao = escolhidos.reduce((soma, s) => soma + s.duracaoMin, 0);
+  const preco = escolhidos.reduce((soma, s) => soma + s.preco, 0);
+  resumoSelecao.classList.remove('escondido');
+  resumoSelecao.innerHTML = `${escolhidos.length} serviço(s) selecionado(s) · ${duracao} min · <strong>${preco.toFixed(2)} €</strong>`;
+}
+
+function atualizarCartaoOferta() {
+  const elegiveis = servicosSelecionadosOrdenados().filter((s) => s.contaParaFidelidade);
+  const podeOferta = elegiveis.length > 0 && fidelidadeAtual && fidelidadeAtual.ofertasDisponiveis > 0;
+
+  cartaoOferta.style.display = podeOferta ? 'block' : 'none';
+  if (!podeOferta) {
+    usarOfertaEl.checked = false;
+    ofertaEscolhaWrap.classList.add('escondido');
+    return;
+  }
+
+  ofertaServicoEl.innerHTML = elegiveis
+    .map((s) => `<option value="${s.id}">${escapeHtml(s.nome)}</option>`)
+    .join('');
+}
+
+usarOfertaEl.addEventListener('change', () => {
+  ofertaEscolhaWrap.classList.toggle('escondido', !usarOfertaEl.checked);
+  atualizarBotaoReservar();
+});
+ofertaServicoEl.addEventListener('change', atualizarBotaoReservar);
 
 function renderDiaTira() {
   diaTira.innerHTML = '';
@@ -111,13 +155,14 @@ function selecionarDia(dataStr) {
 
 async function carregarSlots() {
   grelhaSlots.innerHTML = '';
-  if (!servicoSelecionadoId || !dataSelecionada) {
-    grelhaSlots.innerHTML = '<p class="vazio">Escolhe primeiro o serviço e o dia.</p>';
+  if (servicosSelecionados.size === 0 || !dataSelecionada) {
+    grelhaSlots.innerHTML = '<p class="vazio">Escolhe primeiro o(s) serviço(s) e o dia.</p>';
     return;
   }
   grelhaSlots.innerHTML = '<p class="vazio">A carregar horários...</p>';
   try {
-    const { slots } = await api.get(`/api/appointments/slots?servicoId=${servicoSelecionadoId}&data=${dataSelecionada}`);
+    const idsParam = [...servicosSelecionados].join(',');
+    const { slots } = await api.get(`/api/appointments/slots?servicoIds=${idsParam}&data=${dataSelecionada}`);
     if (slots.length === 0) {
       grelhaSlots.innerHTML = '<p class="vazio">Sem horários livres nesse dia. Escolhe outro dia.</p>';
       return;
@@ -146,20 +191,22 @@ btnReservar.addEventListener('click', async () => {
   btnReservar.disabled = true;
   try {
     await api.post('/api/appointments', {
-      servicoId: servicoSelecionadoId,
+      servicoIds: [...servicosSelecionados],
       data: dataSelecionada,
       horaInicio: horaSelecionada,
-      usarOferta: usarOfertaEl.checked,
+      ofertaServicoId: usarOfertaEl.checked ? parseInt(ofertaServicoEl.value, 10) : null,
     });
     toast('Pedido de marcação enviado! Aguarda confirmação da barbearia.');
-    servicoSelecionadoId = null;
+    servicosSelecionados.clear();
     horaSelecionada = null;
     dataSelecionada = null;
     usarOfertaEl.checked = false;
+    ofertaEscolhaWrap.classList.add('escondido');
     cartaoOferta.style.display = 'none';
     renderServicos();
+    atualizarResumoSelecao();
     renderDiaTira();
-    grelhaSlots.innerHTML = '<p class="vazio">Escolhe primeiro o serviço e o dia.</p>';
+    grelhaSlots.innerHTML = '<p class="vazio">Escolhe primeiro o(s) serviço(s) e o dia.</p>';
     await carregarFidelidade();
     mudarPainel('painel-marcacoes');
     await carregarMarcacoes();
@@ -170,6 +217,16 @@ btnReservar.addEventListener('click', async () => {
     atualizarBotaoReservar();
   }
 });
+
+function nomesServicos(marcacao) {
+  return (marcacao.servicoIds || [])
+    .map((id) => {
+      const servico = servicos.find((s) => s.id === id);
+      const nome = servico ? servico.nome : 'Serviço';
+      return id === marcacao.ofertaServicoId ? `${nome} 🎁` : nome;
+    })
+    .join(' + ');
+}
 
 async function carregarMarcacoes() {
   const lista = document.getElementById('lista-marcacoes');
@@ -183,15 +240,13 @@ async function carregarMarcacoes() {
     .slice()
     .reverse()
     .forEach((m) => {
-      const servico = servicos.find((s) => s.id === m.servicoId);
-      const nomeServico = servico ? servico.nome : 'Serviço';
       const div = document.createElement('div');
       div.className = 'marcacao';
       const podeCancelar = ['pendente', 'confirmada'].includes(m.estado);
       div.innerHTML = `
         <div class="marcacao-info">
-          <span class="servico-nome">${escapeHtml(nomeServico)}${m.ehOferta ? ' 🎁' : ''}</span>
-          <div class="marcacao-data">${formatarData(m.data)} às ${m.horaInicio}</div>
+          <span class="servico-nome">${escapeHtml(nomesServicos(m))}</span>
+          <div class="marcacao-data">${formatarData(m.data)} às ${m.horaInicio} · ${m.preco.toFixed(2)} €</div>
         </div>
         <div class="marcacao-acoes">
           <span class="etiqueta etiqueta-${m.estado}">${ESTADO_LABEL[m.estado]}</span>

@@ -47,16 +47,32 @@ function marcacoesAtivasNaData(data, excluindoId) {
     );
 }
 
+// Lê e valida uma lista de IDs de serviço (ativos), devolvendo os serviços
+// encontrados na mesma ordem dos IDs pedidos. `null` se algum for inválido.
+function lerServicosAtivos(servicoIdsRaw) {
+  if (!Array.isArray(servicoIdsRaw) || servicoIdsRaw.length === 0) return null;
+  const ids = servicoIdsRaw.map((id) => parseInt(id, 10));
+  if (ids.some((id) => !Number.isFinite(id))) return null;
+  const catalogo = db.read('services');
+  const servicos = ids.map((id) => catalogo.find((s) => s.id === id && s.ativo));
+  if (servicos.some((s) => !s)) return null;
+  return servicos;
+}
+
 router.get('/slots', requireLogin, (req, res) => {
-  const servicoId = parseInt(req.query.servicoId, 10);
+  const servicoIdsRaw = String(req.query.servicoIds || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   const data = req.query.data;
 
   if (!DATA_RE.test(data || '')) {
     return res.status(400).json({ erro: 'Data inválida.' });
   }
 
-  const service = db.read('services').find((s) => s.id === servicoId && s.ativo);
-  if (!service) return res.status(404).json({ erro: 'Serviço não encontrado.' });
+  const servicos = lerServicosAtivos(servicoIdsRaw);
+  if (!servicos) return res.status(404).json({ erro: 'Serviço não encontrado.' });
+  const duracaoTotal = servicos.reduce((soma, s) => soma + s.duracaoMin, 0);
 
   const settings = readSettings();
   const diaKey = diaDaSemana(data);
@@ -71,8 +87,8 @@ router.get('/slots', requireLogin, (req, res) => {
   const ocupadas = marcacoesAtivasNaData(data);
 
   const slots = [];
-  for (let inicio = abreMin; inicio + service.duracaoMin <= fechaMin; inicio += PASSO_MIN) {
-    const fim = inicio + service.duracaoMin;
+  for (let inicio = abreMin; inicio + duracaoTotal <= fechaMin; inicio += PASSO_MIN) {
+    const fim = inicio + duracaoTotal;
     const conflito = ocupadas.some((a) =>
       overlapa(inicio, fim, toMinutes(a.horaInicio), toMinutes(a.horaFim))
     );
@@ -97,10 +113,9 @@ router.get('/', requireLogin, (req, res) => {
 });
 
 router.post('/', requireRole('cliente'), (req, res) => {
-  const servicoId = parseInt(req.body.servicoId, 10);
   const data = req.body.data;
   const horaInicio = req.body.horaInicio;
-  const usarOferta = !!req.body.usarOferta;
+  const ofertaServicoId = req.body.ofertaServicoId != null ? parseInt(req.body.ofertaServicoId, 10) : null;
 
   if (!DATA_RE.test(data || '')) return res.status(400).json({ erro: 'Data inválida.' });
   if (!HORA_RE.test(horaInicio || '')) return res.status(400).json({ erro: 'Hora inválida.' });
@@ -108,13 +123,17 @@ router.post('/', requireRole('cliente'), (req, res) => {
   const hojeStr = new Date().toISOString().slice(0, 10);
   if (data < hojeStr) return res.status(400).json({ erro: 'Não é possível marcar no passado.' });
 
-  const service = db.read('services').find((s) => s.id === servicoId && s.ativo);
-  if (!service) return res.status(404).json({ erro: 'Serviço não encontrado.' });
+  const servicos = lerServicosAtivos(req.body.servicoIds);
+  if (!servicos) return res.status(400).json({ erro: 'Escolhe pelo menos um serviço válido.' });
 
-  if (usarOferta && !service.contaParaFidelidade) {
-    return res.status(400).json({ erro: 'Este serviço não pode ser resgatado como oferta.' });
-  }
-  if (usarOferta) {
+  if (ofertaServicoId != null) {
+    const servicoOferta = servicos.find((s) => s.id === ofertaServicoId);
+    if (!servicoOferta) {
+      return res.status(400).json({ erro: 'O serviço da oferta tem de estar entre os serviços escolhidos.' });
+    }
+    if (!servicoOferta.contaParaFidelidade) {
+      return res.status(400).json({ erro: 'Este serviço não pode ser resgatado como oferta.' });
+    }
     const { ofertasDisponiveis } = calcularFidelidade(req.session.userId);
     if (ofertasDisponiveis < 1) {
       return res.status(400).json({ erro: 'Não tens ofertas disponíveis.' });
@@ -128,8 +147,9 @@ router.post('/', requireRole('cliente'), (req, res) => {
     return res.status(400).json({ erro: 'A barbearia está fechada nesse dia.' });
   }
 
+  const duracaoTotal = servicos.reduce((soma, s) => soma + s.duracaoMin, 0);
   const inicioMin = toMinutes(horaInicio);
-  const fimMin = inicioMin + service.duracaoMin;
+  const fimMin = inicioMin + duracaoTotal;
   if (inicioMin < toMinutes(horario.inicio) || fimMin > toMinutes(horario.fim)) {
     return res.status(400).json({ erro: 'Fora do horário de funcionamento.' });
   }
@@ -142,16 +162,19 @@ router.post('/', requireRole('cliente'), (req, res) => {
     return res.status(409).json({ erro: 'Esse horário acabou de ficar indisponível. Escolhe outro.' });
   }
 
+  const preco = servicos.reduce((soma, s) => soma + (s.id === ofertaServicoId ? 0 : s.preco), 0);
+
   const appointments = db.read('appointments');
   const appointment = {
     id: db.nextId(appointments),
     clienteId: req.session.userId,
-    servicoId: service.id,
+    servicoIds: servicos.map((s) => s.id),
     data,
     horaInicio,
     horaFim: toHHMM(fimMin),
-    preco: usarOferta ? 0 : service.preco,
-    ehOferta: usarOferta,
+    preco,
+    ofertaServicoId: ofertaServicoId,
+    ehOferta: ofertaServicoId != null,
     estado: 'pendente',
     criadoEm: new Date().toISOString(),
   };

@@ -1,0 +1,11 @@
+[
+  {
+    "id": 1,
+    "nome": "Gestor da Barbearia Catita",
+    "email": "gestor@barbearia.pt",
+    "telefone": "",
+    "passwordHash": "$2a$10$DBSbr3DLuaKYl6g2XCd/qeUDBlykhCXRu/BSjTn1.AIMHs.UQD1Qm",
+    "role": "gestor",
+    "criadoEm": "2026-07-02T19:06:23.927Z"
+  }
+]

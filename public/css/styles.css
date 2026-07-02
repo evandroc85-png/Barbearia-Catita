@@ -176,6 +176,18 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--dourado); o
   margin-top: 10px;
 }
 
+.subtitulo-secundario { color: var(--texto-suave); font-size: 0.8rem; margin: -4px 0 12px; }
+.resumo-selecao {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  background: var(--preto-suave);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  font-size: 0.85rem;
+  color: var(--texto);
+}
+.resumo-selecao strong { color: var(--dourado); }
+
 /* ---------- Serviços (lista com ícone) ---------- */
 .grelha-servicos { display: flex; flex-direction: column; gap: 10px; }
 .servico-opcao {

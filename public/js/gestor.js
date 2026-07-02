@@ -9,9 +9,14 @@ function toast(msg) {
   setTimeout(() => el.classList.add('escondido'), 3000);
 }
 
-function nomeServico(id) {
-  const s = servicos.find((x) => x.id === id);
-  return s ? s.nome : 'Serviço';
+function nomesServicos(marcacao) {
+  return (marcacao.servicoIds || [])
+    .map((id) => {
+      const s = servicos.find((x) => x.id === id);
+      const nome = s ? s.nome : 'Serviço';
+      return id === marcacao.ofertaServicoId ? `${nome} 🎁` : nome;
+    })
+    .join(' + ');
 }
 function nomeCliente(id) {
   const c = clientes.find((x) => x.id === id);
@@ -55,8 +60,8 @@ async function carregarPendentes() {
       div.className = 'marcacao';
       div.innerHTML = `
         <div class="marcacao-info">
-          <span class="servico-nome">${escapeHtml(nomeCliente(m.clienteId))} — ${escapeHtml(nomeServico(m.servicoId))}${m.ehOferta ? ' 🎁' : ''}</span>
-          <div class="marcacao-data">${formatarData(m.data)} às ${m.horaInicio}</div>
+          <span class="servico-nome">${escapeHtml(nomeCliente(m.clienteId))} — ${escapeHtml(nomesServicos(m))}</span>
+          <div class="marcacao-data">${formatarData(m.data)} às ${m.horaInicio} · ${m.preco.toFixed(2)} €</div>
         </div>
         <div class="marcacao-acoes">
           <button class="botao botao-sucesso botao-pequeno" data-acao="confirmada" data-id="${m.id}">Confirmar</button>
@@ -115,7 +120,7 @@ async function carregarAgenda() {
       }
       div.innerHTML = `
         <div class="marcacao-info">
-          <span class="servico-nome">${m.horaInicio} — ${escapeHtml(nomeCliente(m.clienteId))} — ${escapeHtml(nomeServico(m.servicoId))}${m.ehOferta ? ' 🎁' : ''}</span>
+          <span class="servico-nome">${m.horaInicio} — ${escapeHtml(nomeCliente(m.clienteId))} — ${escapeHtml(nomesServicos(m))}</span>
         </div>
         <div class="marcacao-acoes">
           <span class="etiqueta etiqueta-${m.estado}">${ESTADO_LABEL[m.estado]}</span>

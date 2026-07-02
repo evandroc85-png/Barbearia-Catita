@@ -24,14 +24,20 @@
   <main class="conteudo">
     <section id="painel-reservar" class="painel ativa">
       <div class="cartao">
-        <h2>1. Escolhe o serviço</h2>
+        <h2>1. Escolhe os serviços</h2>
+        <p class="subtitulo-secundario">Podes escolher mais do que um serviço para a mesma marcação.</p>
         <div class="grelha-servicos" id="grelha-servicos"></div>
+        <p class="resumo-selecao escondido" id="resumo-selecao"></p>
       </div>
 
       <div class="cartao" id="cartao-oferta" style="display:none">
         <label class="checkbox-linha">
           <input type="checkbox" id="usar-oferta" />
-          Usar a minha oferta grátis neste serviço
+          Usar a minha oferta grátis nesta marcação
+        </label>
+        <label class="escondido" id="oferta-escolha-wrap" style="margin-top:10px">
+          Qual serviço queres grátis?
+          <select id="oferta-servico"></select>
         </label>
       </div>
 

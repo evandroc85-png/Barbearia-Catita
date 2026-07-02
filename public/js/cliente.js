@@ -1,12 +1,31 @@
 let servicos = [];
 let servicoSelecionadoId = null;
+let dataSelecionada = null;
 let horaSelecionada = null;
 let fidelidadeAtual = null;
+
+const ICONE_CATEGORIA = {
+  Cabelo: '💇',
+  Barba: '🪒',
+  Facial: '🧖',
+  'Mãos e Pés': '💅',
+};
+function iconeServico(servico) {
+  return ICONE_CATEGORIA[servico.categoria] || '✂️';
+}
+
+const MES_LABEL = [
+  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+];
+const DIA_SEMANA_CURTO = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const DIAS_VISIVEIS = 21;
 
 const grelhaServicos = document.getElementById('grelha-servicos');
 const cartaoOferta = document.getElementById('cartao-oferta');
 const usarOfertaEl = document.getElementById('usar-oferta');
-const inputData = document.getElementById('input-data');
+const diaTira = document.getElementById('dia-tira');
+const diaTiraMes = document.getElementById('dia-tira-mes');
 const grelhaSlots = document.getElementById('grelha-slots');
 const btnReservar = document.getElementById('btn-reservar');
 const reservaErro = document.getElementById('reserva-erro');
@@ -19,19 +38,23 @@ function toast(msg) {
 }
 
 function atualizarBotaoReservar() {
-  btnReservar.disabled = !(servicoSelecionadoId && inputData.value && horaSelecionada);
+  btnReservar.disabled = !(servicoSelecionadoId && dataSelecionada && horaSelecionada);
 }
 
 function renderServicos() {
   grelhaServicos.innerHTML = '';
   servicos.forEach((s) => {
+    const selecionado = s.id === servicoSelecionadoId;
     const div = document.createElement('button');
     div.type = 'button';
-    div.className = 'servico-opcao' + (s.id === servicoSelecionadoId ? ' selecionado' : '');
+    div.className = 'servico-opcao' + (selecionado ? ' selecionado' : '');
     div.innerHTML = `
-      <span class="nome">${escapeHtml(s.nome)}</span>
-      <span class="detalhe">${s.duracaoMin} min</span>
-      <span class="preco">${s.preco.toFixed(2)} €</span>
+      <span class="servico-icone">${iconeServico(s)}</span>
+      <span class="servico-texto">
+        <span class="nome">${escapeHtml(s.nome)}</span>
+        <span class="detalhe">${s.duracaoMin} min · <span class="preco">${s.preco.toFixed(2)} €</span></span>
+      </span>
+      <span class="servico-marca">${selecionado ? '✓' : '›'}</span>
     `;
     div.addEventListener('click', () => selecionarServico(s.id));
     grelhaServicos.appendChild(div);
@@ -50,15 +73,51 @@ function selecionarServico(id) {
   atualizarBotaoReservar();
 }
 
+function renderDiaTira() {
+  diaTira.innerHTML = '';
+  const hoje = new Date();
+  hoje.setUTCHours(0, 0, 0, 0);
+  let mesMostrado = null;
+
+  for (let i = 0; i < DIAS_VISIVEIS; i++) {
+    const dia = new Date(hoje);
+    dia.setUTCDate(dia.getUTCDate() + i);
+    const dataStr = dia.toISOString().slice(0, 10);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'dia-btn' + (dataStr === dataSelecionada ? ' selecionado' : '');
+    btn.innerHTML = `
+      <span class="dia-semana">${DIA_SEMANA_CURTO[dia.getUTCDay()]}</span>
+      <span class="dia-numero">${dia.getUTCDate()}</span>
+    `;
+    btn.addEventListener('click', () => selecionarDia(dataStr));
+    diaTira.appendChild(btn);
+
+    if (dataStr === dataSelecionada) mesMostrado = dia;
+  }
+
+  const referencia = mesMostrado || hoje;
+  diaTiraMes.textContent = `${MES_LABEL[referencia.getUTCMonth()]} ${referencia.getUTCFullYear()}`;
+}
+
+function selecionarDia(dataStr) {
+  dataSelecionada = dataStr;
+  horaSelecionada = null;
+  renderDiaTira();
+  carregarSlots();
+  atualizarBotaoReservar();
+}
+
 async function carregarSlots() {
   grelhaSlots.innerHTML = '';
-  if (!servicoSelecionadoId || !inputData.value) {
+  if (!servicoSelecionadoId || !dataSelecionada) {
     grelhaSlots.innerHTML = '<p class="vazio">Escolhe primeiro o serviço e o dia.</p>';
     return;
   }
   grelhaSlots.innerHTML = '<p class="vazio">A carregar horários...</p>';
   try {
-    const { slots } = await api.get(`/api/appointments/slots?servicoId=${servicoSelecionadoId}&data=${inputData.value}`);
+    const { slots } = await api.get(`/api/appointments/slots?servicoId=${servicoSelecionadoId}&data=${dataSelecionada}`);
     if (slots.length === 0) {
       grelhaSlots.innerHTML = '<p class="vazio">Sem horários livres nesse dia. Escolhe outro dia.</p>';
       return;
@@ -82,29 +141,24 @@ async function carregarSlots() {
   }
 }
 
-inputData.addEventListener('change', () => {
-  horaSelecionada = null;
-  carregarSlots();
-  atualizarBotaoReservar();
-});
-
 btnReservar.addEventListener('click', async () => {
   mostrarErro(reservaErro, '');
   btnReservar.disabled = true;
   try {
     await api.post('/api/appointments', {
       servicoId: servicoSelecionadoId,
-      data: inputData.value,
+      data: dataSelecionada,
       horaInicio: horaSelecionada,
       usarOferta: usarOfertaEl.checked,
     });
     toast('Pedido de marcação enviado! Aguarda confirmação da barbearia.');
     servicoSelecionadoId = null;
     horaSelecionada = null;
-    inputData.value = '';
+    dataSelecionada = null;
     usarOfertaEl.checked = false;
     cartaoOferta.style.display = 'none';
     renderServicos();
+    renderDiaTira();
     grelhaSlots.innerHTML = '<p class="vazio">Escolhe primeiro o serviço e o dia.</p>';
     await carregarFidelidade();
     mudarPainel('painel-marcacoes');
@@ -197,8 +251,7 @@ document.getElementById('btn-logout').addEventListener('click', async () => {
   if (!user) return;
   document.getElementById('nome-utilizador').textContent = user.nome;
 
-  const hoje = new Date().toISOString().slice(0, 10);
-  inputData.min = hoje;
+  renderDiaTira();
 
   servicos = await api.get('/api/services');
   await carregarFidelidade();

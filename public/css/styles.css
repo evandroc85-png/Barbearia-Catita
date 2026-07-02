@@ -1,0 +1,272 @@
+:root {
+  --preto: #14131a;
+  --preto-suave: #1c1b24;
+  --cartao: #232230;
+  --borda: #34323f;
+  --texto: #f2efe9;
+  --texto-suave: #a8a5b3;
+  --dourado: #d8a854;
+  --dourado-escuro: #b98a3c;
+  --verde: #5cb87a;
+  --vermelho: #e0655f;
+  --azul: #6ba3d6;
+  --raio: 12px;
+  --sombra: 0 8px 24px rgba(0, 0, 0, 0.35);
+  font-size: 16px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background: var(--preto);
+  color: var(--texto);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+h1, h2, h3 { font-weight: 600; margin: 0 0 4px; }
+
+a { color: var(--dourado); }
+
+.escondido { display: none !important; }
+
+/* ---------- Autenticação ---------- */
+.pagina-auth {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.cartao-auth {
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  padding: 32px 28px;
+  width: 100%;
+  max-width: 380px;
+}
+
+.marca { text-align: center; margin-bottom: 24px; }
+.marca-icone { font-size: 32px; display: block; margin-bottom: 4px; color: var(--dourado); }
+.subtitulo { color: var(--texto-suave); margin: 4px 0 0; font-size: 0.9rem; }
+
+.abas { display: flex; gap: 4px; background: var(--preto-suave); border-radius: 999px; padding: 4px; margin-bottom: 20px; }
+.aba {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--texto-suave);
+  padding: 10px 0;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.aba.ativa { background: var(--dourado); color: var(--preto); }
+
+.form-auth { display: flex; flex-direction: column; gap: 14px; }
+.form-auth label { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--texto-suave); }
+
+input, select, textarea {
+  background: var(--preto-suave);
+  border: 1px solid var(--borda);
+  color: var(--texto);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-family: inherit;
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--dourado); outline-offset: 1px; }
+
+.botao {
+  border: none;
+  border-radius: 8px;
+  padding: 11px 18px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.botao-primario { background: var(--dourado); color: var(--preto); }
+.botao-primario:hover { background: var(--dourado-escuro); }
+.botao-secundario { background: transparent; color: var(--texto); border: 1px solid var(--borda); }
+.botao-secundario:hover { border-color: var(--dourado); }
+.botao-perigo { background: var(--vermelho); color: #201414; }
+.botao-sucesso { background: var(--verde); color: #10240f; }
+.botao:disabled { opacity: 0.5; cursor: not-allowed; }
+.botao-pequeno { padding: 6px 12px; font-size: 0.82rem; }
+
+.erro { color: var(--vermelho); font-size: 0.85rem; margin: 0; }
+.sucesso-msg { color: var(--verde); font-size: 0.85rem; margin: 0; }
+
+.nota-gestor { text-align: center; color: var(--texto-suave); font-size: 0.78rem; margin: 20px 0 0; }
+
+/* ---------- Layout das áreas autenticadas ---------- */
+.cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--borda);
+  background: var(--preto-suave);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.cabecalho .marca-inline { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.cabecalho .marca-inline span { color: var(--dourado); }
+.cabecalho-acoes { display: flex; align-items: center; gap: 12px; }
+.cabecalho-nome { color: var(--texto-suave); font-size: 0.85rem; }
+
+.abas-nav { display: flex; gap: 4px; padding: 12px 20px 0; overflow-x: auto; }
+.abas-nav button {
+  border: none;
+  background: transparent;
+  color: var(--texto-suave);
+  padding: 10px 16px;
+  border-radius: 999px 999px 0 0;
+  cursor: pointer;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.abas-nav button.ativa { background: var(--cartao); color: var(--dourado); }
+
+.conteudo { max-width: 760px; margin: 0 auto; padding: 20px; }
+
+.painel { display: none; }
+.painel.ativa { display: block; }
+
+.cartao {
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+/* ---------- Fidelidade ---------- */
+.fidelidade-barra-fundo {
+  background: var(--preto-suave);
+  border-radius: 999px;
+  height: 12px;
+  overflow: hidden;
+  margin: 10px 0;
+}
+.fidelidade-barra {
+  height: 100%;
+  background: linear-gradient(90deg, var(--dourado-escuro), var(--dourado));
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+.fidelidade-oferta {
+  background: linear-gradient(135deg, #3a2f14, #241e10);
+  border: 1px solid var(--dourado);
+  border-radius: var(--raio);
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+/* ---------- Serviços (grelha de escolha) ---------- */
+.grelha-servicos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.servico-opcao {
+  border: 1px solid var(--borda);
+  background: var(--preto-suave);
+  border-radius: var(--raio);
+  padding: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+.servico-opcao:hover { border-color: var(--dourado); }
+.servico-opcao.selecionado { border-color: var(--dourado); background: rgba(216, 168, 84, 0.12); }
+.servico-opcao .nome { font-weight: 600; display: block; margin-bottom: 4px; }
+.servico-opcao .detalhe { font-size: 0.78rem; color: var(--texto-suave); }
+.servico-opcao .preco { color: var(--dourado); font-weight: 700; }
+
+/* ---------- Slots de horário ---------- */
+.grelha-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; margin-top: 10px; }
+.slot-btn {
+  border: 1px solid var(--borda);
+  background: var(--preto-suave);
+  color: var(--texto);
+  border-radius: 8px;
+  padding: 8px 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.slot-btn:hover { border-color: var(--dourado); }
+.slot-btn.selecionado { background: var(--dourado); color: var(--preto); border-color: var(--dourado); font-weight: 700; }
+
+/* ---------- Lista de marcações ---------- */
+.marcacao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--borda);
+}
+.marcacao:last-child { border-bottom: none; }
+.marcacao-info .servico-nome { font-weight: 600; }
+.marcacao-info .marcacao-data { color: var(--texto-suave); font-size: 0.82rem; }
+.marcacao-acoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+.etiqueta {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.etiqueta-pendente { background: rgba(216, 168, 84, 0.18); color: var(--dourado); }
+.etiqueta-confirmada { background: rgba(92, 184, 122, 0.18); color: var(--verde); }
+.etiqueta-rejeitada { background: rgba(224, 101, 95, 0.18); color: var(--vermelho); }
+.etiqueta-concluida { background: rgba(107, 163, 214, 0.18); color: var(--azul); }
+.etiqueta-cancelada { background: rgba(168, 165, 179, 0.18); color: var(--texto-suave); }
+
+.vazio { color: var(--texto-suave); text-align: center; padding: 24px 0; font-size: 0.9rem; }
+
+/* ---------- Gestor: formulário de serviços e horário ---------- */
+.linha-form { display: flex; gap: 10px; flex-wrap: wrap; }
+.linha-form > label { flex: 1; min-width: 120px; }
+
+.tabela-scroll { overflow-x: auto; }
+.tabela-servicos { width: 100%; border-collapse: collapse; }
+.tabela-servicos th, .tabela-servicos td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--borda); font-size: 0.88rem; }
+.tabela-servicos th { color: var(--texto-suave); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+
+.linha-horario { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--borda); flex-wrap: wrap; }
+.linha-horario .dia-label { width: 90px; font-weight: 600; }
+.linha-horario input[type="time"] { width: 110px; }
+
+.checkbox-linha { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--texto-suave); }
+.checkbox-linha input { width: auto; }
+
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--cartao);
+  border: 1px solid var(--dourado);
+  color: var(--texto);
+  padding: 10px 18px;
+  border-radius: 999px;
+  box-shadow: var(--sombra);
+  z-index: 100;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 480px) {
+  .cartao-auth { padding: 24px 20px; }
+  .cabecalho { padding: 12px 14px; }
+  .conteudo { padding: 14px; }
+}

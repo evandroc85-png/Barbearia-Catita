@@ -1,0 +1,11 @@
+[
+  {
+    "id": 1,
+    "nome": "Gestor da Barbearia",
+    "email": "gestor@barbearia.pt",
+    "telefone": "",
+    "passwordHash": "$2a$10$zvPULQDoEg3ECHFhsYYEluqpPhVdVsgBUoZO4m4HMN5poCaWDN27K",
+    "role": "gestor",
+    "criadoEm": "2026-07-02T15:22:30.749Z"
+  }
+]

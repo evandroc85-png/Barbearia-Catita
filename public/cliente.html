@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>A minha área — Barbearia</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="cabecalho">
+    <div class="marca-inline"><span>✂</span> Barbearia</div>
+    <div class="cabecalho-acoes">
+      <span class="cabecalho-nome" id="nome-utilizador"></span>
+      <button class="botao botao-secundario botao-pequeno" id="btn-logout">Sair</button>
+    </div>
+  </header>
+
+  <nav class="abas-nav">
+    <button class="ativa" data-painel="painel-reservar">Reservar</button>
+    <button data-painel="painel-marcacoes">Minhas Marcações</button>
+    <button data-painel="painel-fidelidade">Fidelidade</button>
+  </nav>
+
+  <main class="conteudo">
+    <section id="painel-reservar" class="painel ativa">
+      <div class="cartao">
+        <h2>1. Escolhe o serviço</h2>
+        <div class="grelha-servicos" id="grelha-servicos"></div>
+      </div>
+
+      <div class="cartao" id="cartao-oferta" style="display:none">
+        <label class="checkbox-linha">
+          <input type="checkbox" id="usar-oferta" />
+          Usar a minha oferta grátis neste serviço
+        </label>
+      </div>
+
+      <div class="cartao">
+        <h2>2. Escolhe o dia</h2>
+        <input type="date" id="input-data" />
+      </div>
+
+      <div class="cartao">
+        <h2>3. Escolhe a hora</h2>
+        <div id="grelha-slots" class="grelha-slots"><p class="vazio">Escolhe primeiro o serviço e o dia.</p></div>
+      </div>
+
+      <p class="erro escondido" id="reserva-erro"></p>
+      <button class="botao botao-primario" id="btn-reservar" disabled>Pedir Marcação</button>
+    </section>
+
+    <section id="painel-marcacoes" class="painel">
+      <div class="cartao">
+        <h2>Minhas Marcações</h2>
+        <div id="lista-marcacoes"></div>
+      </div>
+    </section>
+
+    <section id="painel-fidelidade" class="painel">
+      <div class="cartao">
+        <h2>Programa de Fidelidade</h2>
+        <p class="marcacao-info marcacao-data" id="fidelidade-texto"></p>
+        <div class="fidelidade-barra-fundo">
+          <div class="fidelidade-barra" id="fidelidade-barra" style="width:0%"></div>
+        </div>
+        <div id="fidelidade-oferta" style="display:none" class="fidelidade-oferta">
+          <span>🎁 Tens uma oferta grátis disponível! Escolhe qualquer serviço na reserva.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast escondido" id="toast"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/cliente.js"></script>
+</body>
+</html>

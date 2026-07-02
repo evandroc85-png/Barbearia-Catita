@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gestão — Barbearia</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="cabecalho">
+    <div class="marca-inline"><span>✂</span> Barbearia · Gestão</div>
+    <div class="cabecalho-acoes">
+      <span class="cabecalho-nome" id="nome-utilizador"></span>
+      <button class="botao botao-secundario botao-pequeno" id="btn-logout">Sair</button>
+    </div>
+  </header>
+
+  <nav class="abas-nav">
+    <button class="ativa" data-painel="painel-pendentes">Pedidos <span id="contador-pendentes"></span></button>
+    <button data-painel="painel-agenda">Agenda</button>
+    <button data-painel="painel-servicos">Serviços</button>
+    <button data-painel="painel-horario">Horário</button>
+  </nav>
+
+  <main class="conteudo">
+    <section id="painel-pendentes" class="painel ativa">
+      <div class="cartao">
+        <h2>Pedidos Pendentes</h2>
+        <div id="lista-pendentes"></div>
+      </div>
+    </section>
+
+    <section id="painel-agenda" class="painel">
+      <div class="cartao">
+        <h2>Agenda</h2>
+        <input type="date" id="input-agenda-data" />
+        <div id="lista-agenda" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <section id="painel-servicos" class="painel">
+      <div class="cartao">
+        <h2>Novo Serviço</h2>
+        <form id="form-servico" class="form-auth">
+          <div class="linha-form">
+            <label>Nome <input type="text" id="servico-nome" required /></label>
+            <label>Categoria <input type="text" id="servico-categoria" /></label>
+          </div>
+          <div class="linha-form">
+            <label>Duração (min) <input type="number" id="servico-duracao" min="5" step="5" required /></label>
+            <label>Preço (€) <input type="number" id="servico-preco" min="0" step="0.5" required /></label>
+          </div>
+          <label class="checkbox-linha"><input type="checkbox" id="servico-fidelidade" checked /> Conta para o programa de fidelidade</label>
+          <p class="erro escondido" id="servico-erro"></p>
+          <button type="submit" class="botao botao-primario">Adicionar Serviço</button>
+        </form>
+      </div>
+
+      <div class="cartao">
+        <h2>Catálogo</h2>
+        <div class="tabela-scroll">
+          <table class="tabela-servicos">
+            <thead>
+              <tr><th>Nome</th><th>Duração</th><th>Preço</th><th>Fidelidade</th><th>Estado</th><th></th></tr>
+            </thead>
+            <tbody id="tabela-servicos-corpo"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="painel-horario" class="painel">
+      <div class="cartao">
+        <h2>Horário de Funcionamento</h2>
+        <div id="lista-horario"></div>
+        <div class="linha-form" style="margin-top:14px">
+          <label>Serviços necessários para 1 oferta grátis
+            <input type="number" id="servicos-para-oferta" min="1" />
+          </label>
+        </div>
+        <p class="erro escondido" id="horario-erro"></p>
+        <button class="botao botao-primario" id="btn-guardar-horario" style="margin-top:10px">Guardar Horário</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast escondido" id="toast"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/gestor.js"></script>
+</body>
+</html>

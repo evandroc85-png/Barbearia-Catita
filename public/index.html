@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Barbearia — Agendamentos</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="pagina-auth">
+  <main class="cartao-auth">
+    <div class="marca">
+      <span class="marca-icone">✂</span>
+      <h1>Barbearia</h1>
+      <p class="subtitulo">Marca o teu corte em segundos</p>
+    </div>
+
+    <div class="abas" role="tablist">
+      <button class="aba ativa" id="aba-login" role="tab" aria-selected="true">Entrar</button>
+      <button class="aba" id="aba-registo" role="tab" aria-selected="false">Criar conta</button>
+    </div>
+
+    <form id="form-login" class="form-auth">
+      <label>Email
+        <input type="email" id="login-email" required autocomplete="email" />
+      </label>
+      <label>Password
+        <input type="password" id="login-password" required autocomplete="current-password" />
+      </label>
+      <p class="erro escondido" id="login-erro"></p>
+      <button type="submit" class="botao botao-primario">Entrar</button>
+    </form>
+
+    <form id="form-registo" class="form-auth escondido">
+      <label>Nome
+        <input type="text" id="registo-nome" required autocomplete="name" />
+      </label>
+      <label>Email
+        <input type="email" id="registo-email" required autocomplete="email" />
+      </label>
+      <label>Telefone
+        <input type="tel" id="registo-telefone" autocomplete="tel" />
+      </label>
+      <label>Password
+        <input type="password" id="registo-password" required minlength="6" autocomplete="new-password" />
+      </label>
+      <p class="erro escondido" id="registo-erro"></p>
+      <button type="submit" class="botao botao-primario">Criar conta</button>
+    </form>
+
+    <p class="nota-gestor">É gestor da barbearia? Usa a tua conta na aba "Entrar".</p>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    const abaLogin = document.getElementById('aba-login');
+    const abaRegisto = document.getElementById('aba-registo');
+    const formLogin = document.getElementById('form-login');
+    const formRegisto = document.getElementById('form-registo');
+
+    function mudarAba(paraLogin) {
+      abaLogin.classList.toggle('ativa', paraLogin);
+      abaRegisto.classList.toggle('ativa', !paraLogin);
+      abaLogin.setAttribute('aria-selected', String(paraLogin));
+      abaRegisto.setAttribute('aria-selected', String(!paraLogin));
+      formLogin.classList.toggle('escondido', !paraLogin);
+      formRegisto.classList.toggle('escondido', paraLogin);
+    }
+    abaLogin.addEventListener('click', () => mudarAba(true));
+    abaRegisto.addEventListener('click', () => mudarAba(false));
+
+    function irParaArea(user) {
+      window.location.href = user.role === 'gestor' ? 'gestor.html' : 'cliente.html';
+    }
+
+    formLogin.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const erroEl = document.getElementById('login-erro');
+      mostrarErro(erroEl, '');
+      try {
+        const user = await api.post('/api/auth/login', {
+          email: document.getElementById('login-email').value,
+          password: document.getElementById('login-password').value,
+        });
+        irParaArea(user);
+      } catch (err) {
+        mostrarErro(erroEl, err.message);
+      }
+    });
+
+    formRegisto.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const erroEl = document.getElementById('registo-erro');
+      mostrarErro(erroEl, '');
+      try {
+        const user = await api.post('/api/auth/registo', {
+          nome: document.getElementById('registo-nome').value,
+          email: document.getElementById('registo-email').value,
+          telefone: document.getElementById('registo-telefone').value,
+          password: document.getElementById('registo-password').value,
+        });
+        irParaArea(user);
+      } catch (err) {
+        mostrarErro(erroEl, err.message);
+      }
+    });
+
+    // Se já houver sessão iniciada, avança logo para a área correta.
+    api.get('/api/auth/eu').then(irParaArea).catch(() => {});
+  </script>
+</body>
+</html>

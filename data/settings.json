@@ -1,0 +1,40 @@
+{
+  "horarioFuncionamento": {
+    "dom": {
+      "aberto": false,
+      "inicio": "09:00",
+      "fim": "19:00"
+    },
+    "seg": {
+      "aberto": false,
+      "inicio": "09:00",
+      "fim": "19:00"
+    },
+    "ter": {
+      "aberto": true,
+      "inicio": "09:00",
+      "fim": "19:00"
+    },
+    "qua": {
+      "aberto": true,
+      "inicio": "09:00",
+      "fim": "19:00"
+    },
+    "qui": {
+      "aberto": true,
+      "inicio": "09:00",
+      "fim": "19:00"
+    },
+    "sex": {
+      "aberto": true,
+      "inicio": "09:00",
+      "fim": "19:00"
+    },
+    "sab": {
+      "aberto": true,
+      "inicio": "09:00",
+      "fim": "17:00"
+    }
+  },
+  "servicosParaOferta": 10
+}

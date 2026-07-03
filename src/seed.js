@@ -22,13 +22,13 @@ function seed() {
   const services = db.read('services');
   if (services.length === 0) {
     const base = [
-      { nome: 'Corte de Cabelo', categoria: 'Cabelo', duracaoMin: 30, preco: 15, contaParaFidelidade: true },
-      { nome: 'Corte Infantil', categoria: 'Cabelo', duracaoMin: 30, preco: 12, contaParaFidelidade: true },
-      { nome: 'Barba', categoria: 'Barba', duracaoMin: 20, preco: 10, contaParaFidelidade: true },
-      { nome: 'Corte + Barba', categoria: 'Cabelo', duracaoMin: 45, preco: 22, contaParaFidelidade: true },
-      { nome: 'Limpeza Facial', categoria: 'Facial', duracaoMin: 30, preco: 18, contaParaFidelidade: true },
-      { nome: 'Pedicure', categoria: 'Mãos e Pés', duracaoMin: 40, preco: 15, contaParaFidelidade: true },
-      { nome: 'Manicure', categoria: 'Mãos e Pés', duracaoMin: 30, preco: 12, contaParaFidelidade: true },
+      { nome: 'Corte de Cabelo', categoria: 'Cabelo', duracaoMin: 30, preco: 5000, contaParaFidelidade: true },
+      { nome: 'Corte Infantil', categoria: 'Cabelo', duracaoMin: 30, preco: 4000, contaParaFidelidade: true },
+      { nome: 'Barba', categoria: 'Barba', duracaoMin: 20, preco: 3000, contaParaFidelidade: true },
+      { nome: 'Corte + Barba', categoria: 'Cabelo', duracaoMin: 45, preco: 7500, contaParaFidelidade: true },
+      { nome: 'Limpeza Facial', categoria: 'Facial', duracaoMin: 30, preco: 6000, contaParaFidelidade: true },
+      { nome: 'Pedicure', categoria: 'Mãos e Pés', duracaoMin: 40, preco: 5000, contaParaFidelidade: true },
+      { nome: 'Manicure', categoria: 'Mãos e Pés', duracaoMin: 30, preco: 4000, contaParaFidelidade: true },
     ];
     base.forEach((s, i) => services.push({ id: i + 1, ativo: true, ...s }));
     db.write('services', services);

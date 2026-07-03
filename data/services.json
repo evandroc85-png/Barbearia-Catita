@@ -5,7 +5,7 @@
     "nome": "Corte de Cabelo",
     "categoria": "Cabelo",
     "duracaoMin": 30,
-    "preco": 15,
+    "preco": 5000,
     "contaParaFidelidade": true
   },
   {
@@ -14,7 +14,7 @@
     "nome": "Corte Infantil",
     "categoria": "Cabelo",
     "duracaoMin": 30,
-    "preco": 12,
+    "preco": 4000,
     "contaParaFidelidade": true
   },
   {
@@ -23,7 +23,7 @@
     "nome": "Barba",
     "categoria": "Barba",
     "duracaoMin": 20,
-    "preco": 10,
+    "preco": 3000,
     "contaParaFidelidade": true
   },
   {
@@ -32,7 +32,7 @@
     "nome": "Corte + Barba",
     "categoria": "Cabelo",
     "duracaoMin": 45,
-    "preco": 22,
+    "preco": 7500,
     "contaParaFidelidade": true
   },
   {
@@ -41,7 +41,7 @@
     "nome": "Limpeza Facial",
     "categoria": "Facial",
     "duracaoMin": 30,
-    "preco": 18,
+    "preco": 6000,
     "contaParaFidelidade": true
   },
   {
@@ -50,7 +50,7 @@
     "nome": "Pedicure",
     "categoria": "Mãos e Pés",
     "duracaoMin": 40,
-    "preco": 15,
+    "preco": 5000,
     "contaParaFidelidade": true
   },
   {
@@ -59,7 +59,7 @@
     "nome": "Manicure",
     "categoria": "Mãos e Pés",
     "duracaoMin": 30,
-    "preco": 12,
+    "preco": 4000,
     "contaParaFidelidade": true
   }
 ]

@@ -60,7 +60,7 @@ function renderServicos() {
       <span class="servico-icone">${iconeServico(s)}</span>
       <span class="servico-texto">
         <span class="nome">${escapeHtml(s.nome)}</span>
-        <span class="detalhe">${s.duracaoMin} min · <span class="preco">${s.preco.toFixed(2)} €</span></span>
+        <span class="detalhe">${s.duracaoMin} min · <span class="preco">${formatarPreco(s.preco)}</span></span>
       </span>
       <span class="servico-marca">${selecionado ? '✓' : '›'}</span>
     `;
@@ -92,7 +92,7 @@ function atualizarResumoSelecao() {
   const duracao = escolhidos.reduce((soma, s) => soma + s.duracaoMin, 0);
   const preco = escolhidos.reduce((soma, s) => soma + s.preco, 0);
   resumoSelecao.classList.remove('escondido');
-  resumoSelecao.innerHTML = `${escolhidos.length} serviço(s) selecionado(s) · ${duracao} min · <strong>${preco.toFixed(2)} €</strong>`;
+  resumoSelecao.innerHTML = `${escolhidos.length} serviço(s) selecionado(s) · ${duracao} min · <strong>${formatarPreco(preco)}</strong>`;
 }
 
 function atualizarCartaoOferta() {
@@ -273,7 +273,7 @@ async function carregarMarcacoes() {
       div.innerHTML = `
         <div class="marcacao-info">
           <span class="servico-nome">${escapeHtml(nomesServicos(m))}</span>
-          <div class="marcacao-data">${formatarData(m.data)} às ${m.horaInicio} · ${m.preco.toFixed(2)} €</div>
+          <div class="marcacao-data">${formatarData(m.data)} às ${m.horaInicio} · ${formatarPreco(m.preco)}</div>
         </div>
         <div class="marcacao-acoes">
           <span class="etiqueta etiqueta-${m.estado}">${ESTADO_LABEL[m.estado]}</span>

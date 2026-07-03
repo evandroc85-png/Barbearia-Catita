@@ -68,7 +68,7 @@ async function carregarPendentes() {
         <div style="display:flex; align-items:center; justify-content:space-between; gap:12px">
           <div class="marcacao-info">
             <span class="servico-nome">${escapeHtml(nomeCliente(m.clienteId))} — ${escapeHtml(nomesServicos(m))}</span>
-            <div class="marcacao-data">${formatarData(m.data)} às ${m.horaInicio} · ${m.preco.toFixed(2)} €</div>
+            <div class="marcacao-data">${formatarData(m.data)} às ${m.horaInicio} · ${formatarPreco(m.preco)}</div>
           </div>
           <div class="marcacao-acoes">
             <button class="botao botao-sucesso botao-pequeno" data-acao="confirmada" data-id="${m.id}">Confirmar</button>
@@ -258,7 +258,7 @@ async function carregarServicos() {
     tr.innerHTML = `
       <td>${escapeHtml(s.nome)}</td>
       <td>${s.duracaoMin} min</td>
-      <td>${s.preco.toFixed(2)} €</td>
+      <td>${formatarPreco(s.preco)}</td>
       <td>${s.contaParaFidelidade ? 'Sim' : 'Não'}</td>
       <td>${s.ativo ? 'Ativo' : 'Inativo'}</td>
       <td><button class="botao botao-secundario botao-pequeno" data-toggle="${s.id}">${s.ativo ? 'Desativar' : 'Ativar'}</button></td>

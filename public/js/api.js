@@ -65,6 +65,10 @@ function formatarData(dataStr) {
   return `${dia}/${mes}/${ano}`;
 }
 
+function formatarPreco(valor) {
+  return `${Number(valor).toLocaleString('pt-AO', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} Kz`;
+}
+
 const DIA_LABEL = { dom: 'Domingo', seg: 'Segunda', ter: 'Terça', qua: 'Quarta', qui: 'Quinta', sex: 'Sexta', sab: 'Sábado' };
 const ESTADO_LABEL = {
   pendente: 'Pendente',
